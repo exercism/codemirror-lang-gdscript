@@ -1,0 +1,72 @@
+# Operators and precedence
+
+x = -a ** 2 + b * c << 1 & d ^ e | f
+
+==>
+
+Script(AssignStatement(VariableName,AssignOp,BinaryExpression(BinaryExpression(BinaryExpression(BinaryExpression(BinaryExpression(UnaryExpression(ArithOp,BinaryExpression(VariableName,ArithOp,Number)),ArithOp,BinaryExpression(VariableName,ArithOp,VariableName)),BitOp,Number),BitOp("&"),VariableName),BitOp("^"),VariableName),BitOp,VariableName)))
+
+# Logic and comparison
+
+x = not a and b or c != d && !e || f >= g
+
+==>
+
+Script(AssignStatement(VariableName,AssignOp,BinaryExpression(BinaryExpression(BinaryExpression(UnaryExpression(not,VariableName),and,VariableName),or,BinaryExpression(BinaryExpression(VariableName,CompareOp,VariableName),LogicOp,UnaryExpression(LogicOp,VariableName))),LogicOp,BinaryExpression(VariableName,CompareOp,VariableName))))
+
+# In, is and as
+
+x = a not in b
+y = node is Node2D
+z = node is not Sprite2D
+w = value as int
+
+==>
+
+Script(AssignStatement(VariableName,AssignOp,BinaryExpression(VariableName,not,in,VariableName)),AssignStatement(VariableName,AssignOp,TypeTestExpression(VariableName,is,Type(TypeName))),AssignStatement(VariableName,AssignOp,TypeTestExpression(VariableName,is,not,Type(TypeName))),AssignStatement(VariableName,AssignOp,CastExpression(VariableName,as,Type(TypeName))))
+
+# Ternary
+
+x = a if a > b else b
+
+==>
+
+Script(AssignStatement(VariableName,AssignOp,ConditionalExpression(VariableName,if,BinaryExpression(VariableName,CompareOp,VariableName),else,VariableName)))
+
+# Calls, members and subscripts
+
+x = get_node("A").position.x
+y = grid[i][j]
+super.ready()
+super(1)
+
+==>
+
+Script(AssignStatement(VariableName,AssignOp,MemberExpression(MemberExpression(CallExpression(VariableName,ArgList("(",String,")")),".",PropertyName),".",PropertyName)),AssignStatement(VariableName,AssignOp,MemberExpression(MemberExpression(VariableName,Subscript("[",VariableName,"]")),Subscript("[",VariableName,"]"))),ExpressionStatement(CallExpression(MemberExpression(Super(super),".",PropertyName),ArgList("(",")"))),ExpressionStatement(CallExpression(Super(super),ArgList("(",Number,")"))))
+
+# Arrays and dictionaries
+
+a = [1, 2,]
+d = {"a": 1, b = 2}
+
+==>
+
+Script(AssignStatement(VariableName,AssignOp,ArrayExpression("[",Number,",",Number,",","]")),AssignStatement(VariableName,AssignOp,DictionaryExpression("{",DictionaryEntry(String,":",Number),",",DictionaryEntry(VariableName,AssignOp,Number),"}")))
+
+# Node paths
+
+a = $Sprite/Child
+b = $"Name With Spaces"
+c = %Unique
+
+==>
+
+Script(AssignStatement(VariableName,AssignOp,GetNode),AssignStatement(VariableName,AssignOp,GetNode),AssignStatement(VariableName,AssignOp,GetNode))
+
+# Await
+
+await get_tree().create_timer(1.0).timeout
+
+==>
+
+Script(ExpressionStatement(AwaitExpression(await,MemberExpression(CallExpression(MemberExpression(CallExpression(VariableName,ArgList("(",")")),".",PropertyName),ArgList("(",Number,")")),".",PropertyName))))

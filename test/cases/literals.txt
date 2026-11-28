@@ -1,0 +1,38 @@
+# Numbers
+
+x = 1 + 0x1F - 0b101 * 1_000 / 1.5e3 % .5
+
+==>
+
+Script(AssignStatement(VariableName,AssignOp,BinaryExpression(BinaryExpression(Number,ArithOp,Number),ArithOp,BinaryExpression(BinaryExpression(BinaryExpression(Number,ArithOp,Number),ArithOp,Number),ArithOp,Number))))
+
+# Strings
+
+a = "double \"escaped\""
+b = 'single'
+c = """long
+text"""
+d = r"raw\d"
+e = &"name"
+f = ^"path"
+
+==>
+
+Script(AssignStatement(VariableName,AssignOp,String(Escape,Escape)),AssignStatement(VariableName,AssignOp,String),AssignStatement(VariableName,AssignOp,String),AssignStatement(VariableName,AssignOp,String),AssignStatement(VariableName,AssignOp,StringName("&",String)),AssignStatement(VariableName,AssignOp,NodePath("^",String)))
+
+# Booleans, null and constants
+
+x = [true, false, null, PI, TAU, INF, NAN]
+
+==>
+
+Script(AssignStatement(VariableName,AssignOp,ArrayExpression("[",Boolean,",",Boolean,",",Null(null),",",Constant,",",Constant,",",Constant,",",Constant,"]")))
+
+# Comments
+
+## A doc comment
+var x = 1 # trailing
+
+==>
+
+Script(Comment,VariableDeclaration(var,VariableDefinition,AssignOp,Number),Comment)

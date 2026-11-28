@@ -1,0 +1,91 @@
+# Extends and class_name
+
+@tool
+class_name Player extends CharacterBody2D
+
+==>
+
+Script(AnnotatedStatement(Annotation(At,AnnotationName)),ClassNameStatement(class_name,VariableDefinition,extends,Type(TypeName)))
+
+# Extends a path
+
+extends "res://base.gd"
+
+==>
+
+Script(ExtendsStatement(extends,String))
+
+# Variables
+
+var a
+var b: int
+var c := 1
+var d: Array[int] = []
+static var e: Dictionary[String, int]
+const F := 2
+
+==>
+
+Script(VariableDeclaration(var,VariableDefinition),VariableDeclaration(var,VariableDefinition,TypeDef(":",Type(TypeName))),VariableDeclaration(var,VariableDefinition,AssignOp,Number),VariableDeclaration(var,VariableDefinition,TypeDef(":",Type(TypeName,TypeArgs("[",Type(TypeName),"]"))),AssignOp,ArrayExpression("[","]")),VariableDeclaration(static,var,VariableDefinition,TypeDef(":",Type(TypeName,TypeArgs("[",Type(TypeName),",",Type(TypeName),"]")))),ConstantDeclaration(const,VariableDefinition,AssignOp,Number))
+
+# Annotations
+
+@export var speed: float = 1.0
+@export_range(0, 10) var level := 1
+@onready var sprite = $Sprite
+@export
+var name: String
+
+==>
+
+Script(AnnotatedStatement(Annotation(At,AnnotationName),VariableDeclaration(var,VariableDefinition,TypeDef(":",Type(TypeName)),AssignOp,Number)),AnnotatedStatement(Annotation(At,AnnotationName,ArgList("(",Number,",",Number,")")),VariableDeclaration(var,VariableDefinition,AssignOp,Number)),AnnotatedStatement(Annotation(At,AnnotationName),VariableDeclaration(var,VariableDefinition,AssignOp,GetNode)),AnnotatedStatement(Annotation(At,AnnotationName)),VariableDeclaration(var,VariableDefinition,TypeDef(":",Type(TypeName))))
+
+# Setter and getter block
+
+var health: int = 3:
+	set(value):
+		health = value
+	get:
+		return health
+var after = 1
+
+==>
+
+Script(VariableDeclaration(var,VariableDefinition,TypeDef(":",Type(TypeName)),AssignOp,Number,PropertyBody(":",Setter(set,ParamList("(",VariableDefinition,")"),Body(":",AssignStatement(VariableName,AssignOp,VariableName))),Getter(get,Body(":",ReturnStatement(return,VariableName))))),VariableDeclaration(var,VariableDefinition,AssignOp,Number))
+
+# Setter and getter names
+
+var lst: Array: get = _get_lst, set = _set_lst
+
+==>
+
+Script(VariableDeclaration(var,VariableDefinition,TypeDef(":",Type(TypeName)),PropertyBody(":",Getter(get,AssignOp,VariableName),",",Setter(set,AssignOp,VariableName))))
+
+# Signals and enums
+
+signal died
+signal hit(damage: int)
+enum { A, B }
+enum State { IDLE, RUN = 2, }
+
+==>
+
+Script(SignalStatement(signal,VariableDefinition),SignalStatement(signal,VariableDefinition,ParamList("(",VariableDefinition,TypeDef(":",Type(TypeName)),")")),EnumDefinition(enum,EnumBody("{",EnumMember(VariableDefinition),",",EnumMember(VariableDefinition),"}")),EnumDefinition(enum,VariableDefinition,EnumBody("{",EnumMember(VariableDefinition),",",EnumMember(VariableDefinition,AssignOp,Number),",","}")))
+
+# Statement groups
+
+a = 1; b = 2
+
+==>
+
+Script(StatementGroup(AssignStatement(VariableName,AssignOp,Number),";",AssignStatement(VariableName,AssignOp,Number)))
+
+# Update assignments
+
+a += 1
+b **= 2
+c <<= 1
+
+==>
+
+Script(UpdateStatement(VariableName,UpdateOp,Number),UpdateStatement(VariableName,UpdateOp,Number),UpdateStatement(VariableName,UpdateOp,Number))

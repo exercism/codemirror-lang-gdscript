@@ -1,0 +1,147 @@
+# Functions
+
+func add(a: int, b := 2, c = 3) -> int:
+	return a + b + c
+
+static func make(...args: Array) -> void:
+	pass
+
+==>
+
+Script(FunctionDefinition(func,VariableDefinition,ParamList("(",VariableDefinition,TypeDef(":",Type(TypeName)),",",VariableDefinition,AssignOp,Number,",",VariableDefinition,AssignOp,Number,")"),ReturnType("->",Type(TypeName)),Body(":",ReturnStatement(return,BinaryExpression(BinaryExpression(VariableName,ArithOp,VariableName),ArithOp,VariableName)))),FunctionDefinition(static,func,VariableDefinition,ParamList("(","...",VariableDefinition,TypeDef(":",Type(TypeName)),")"),ReturnType("->",Type(TypeName)),Body(":",PassStatement(pass))))
+
+# Single-line function
+
+func f(): return 1
+
+==>
+
+Script(FunctionDefinition(func,VariableDefinition,ParamList("(",")"),Body(":",ReturnStatement(return,Number))))
+
+# Inner classes
+
+class Node extends RefCounted:
+	var value
+	func _init(v):
+		value = v
+
+==>
+
+Script(ClassDefinition(class,VariableDefinition,extends,Type(TypeName),Body(":",VariableDeclaration(var,VariableDefinition),FunctionDefinition(func,VariableDefinition,ParamList("(",VariableDefinition,")"),Body(":",AssignStatement(VariableName,AssignOp,VariableName))))))
+
+# If, elif and else
+
+func f(x):
+	if x > 0:
+		return 1
+	elif x < 0: return -1
+	else:
+		return 0
+
+==>
+
+Script(FunctionDefinition(func,VariableDefinition,ParamList("(",VariableDefinition,")"),Body(":",IfStatement(if,BinaryExpression(VariableName,CompareOp,Number),Body(":",ReturnStatement(return,Number)),elif,BinaryExpression(VariableName,CompareOp,Number),Body(":",ReturnStatement(return,UnaryExpression(ArithOp,Number))),else,Body(":",ReturnStatement(return,Number))))))
+
+# Loops
+
+func f(xs):
+	for x in xs:
+		if x: continue
+		break
+	for i: int in range(3):
+		pass
+	while true:
+		breakpoint
+
+==>
+
+Script(FunctionDefinition(func,VariableDefinition,ParamList("(",VariableDefinition,")"),Body(":",ForStatement(for,VariableDefinition,in,VariableName,Body(":",IfStatement(if,VariableName,Body(":",ContinueStatement(continue))),BreakStatement(break))),ForStatement(for,VariableDefinition,TypeDef(":",Type(TypeName)),in,CallExpression(VariableName,ArgList("(",Number,")")),Body(":",PassStatement(pass))),WhileStatement(while,Boolean,Body(":",BreakpointStatement(breakpoint))))))
+
+# Match
+
+func f(x):
+	match x:
+		1, 2:
+			pass
+		-1: pass
+		"s", Color.RED:
+			pass
+		[1, var y, ..]:
+			print(y)
+		{"k": 1, "v": var v, ..}:
+			pass
+		var z when z > 2:
+			pass
+		_:
+			pass
+
+==>
+
+Script(FunctionDefinition(func,VariableDefinition,ParamList("(",VariableDefinition,")"),Body(":",MatchStatement(match,VariableName,MatchBody(":",MatchClause(LiteralPattern(Number),",",LiteralPattern(Number),Body(":",PassStatement(pass))),MatchClause(LiteralPattern(ArithOp,Number),Body(":",PassStatement(pass))),MatchClause(LiteralPattern(String),",",ConstantPattern(VariableName,".",PropertyName),Body(":",PassStatement(pass))),MatchClause(ArrayPattern("[",LiteralPattern(Number),",",BindingPattern(var,VariableDefinition),",",RestPattern(".."),"]"),Body(":",ExpressionStatement(CallExpression(VariableName,ArgList("(",VariableName,")"))))),MatchClause(DictionaryPattern("{",DictionaryPatternEntry(String,":",LiteralPattern(Number)),",",DictionaryPatternEntry(String,":",BindingPattern(var,VariableDefinition)),",",RestPattern(".."),"}"),Body(":",PassStatement(pass))),MatchClause(BindingPattern(var,VariableDefinition),Guard(when,BinaryExpression(VariableName,CompareOp,Number)),Body(":",PassStatement(pass))),MatchClause(ConstantPattern(VariableName),Body(":",PassStatement(pass))))))))
+
+# Inline lambdas
+
+func f(xs):
+	return xs.map(func(x): return x * 2).reduce(func(a, b): return a + b, 0)
+
+==>
+
+Script(FunctionDefinition(func,VariableDefinition,ParamList("(",VariableDefinition,")"),Body(":",ReturnStatement(return,CallExpression(MemberExpression(CallExpression(MemberExpression(VariableName,".",PropertyName),ArgList("(",LambdaExpression(func,ParamList("(",VariableDefinition,")"),LambdaBody(":",ReturnStatement(return,BinaryExpression(VariableName,ArithOp,Number)))),")")),".",PropertyName),ArgList("(",LambdaExpression(func,ParamList("(",VariableDefinition,",",VariableDefinition,")"),LambdaBody(":",ReturnStatement(return,BinaryExpression(VariableName,ArithOp,VariableName)))),",",Number,")"))))))
+
+# Block lambda in a statement
+
+func f():
+	var g = func(y):
+		return y + 1
+	return g.call(1)
+
+==>
+
+Script(FunctionDefinition(func,VariableDefinition,ParamList("(",")"),Body(":",VariableDeclaration(var,VariableDefinition,AssignOp,LambdaExpression(func,ParamList("(",VariableDefinition,")"),LambdaBody(":",ReturnStatement(return,BinaryExpression(VariableName,ArithOp,Number))))),ReturnStatement(return,CallExpression(MemberExpression(VariableName,".",PropertyName),ArgList("(",Number,")"))))))
+
+# Block lambda inside brackets
+
+func f(m):
+	return m.map(func(row):
+		var total = 0
+		return total)
+
+==>
+
+Script(FunctionDefinition(func,VariableDefinition,ParamList("(",VariableDefinition,")"),Body(":",ReturnStatement(return,CallExpression(MemberExpression(VariableName,".",PropertyName),ArgList("(",LambdaExpression(func,ParamList("(",VariableDefinition,")"),LambdaBody(":",VariableDeclaration(var,VariableDefinition,AssignOp,Number),ReturnStatement(return,VariableName))),")"))))))
+
+# Block lambda ended by a comma
+
+func f(xs):
+	return xs.reduce(
+		func(acc, x):
+			acc[x] = true
+			return acc,
+		{}
+	)
+
+==>
+
+Script(FunctionDefinition(func,VariableDefinition,ParamList("(",VariableDefinition,")"),Body(":",ReturnStatement(return,CallExpression(MemberExpression(VariableName,".",PropertyName),ArgList("(",LambdaExpression(func,ParamList("(",VariableDefinition,",",VariableDefinition,")"),LambdaBody(":",AssignStatement(MemberExpression(VariableName,Subscript("[",VariableName,"]")),AssignOp,Boolean),ReturnStatement(return,VariableName))),",",DictionaryExpression("{","}"),")"))))))
+
+# Line continuation
+
+func f(xs):
+	return xs \
+		.filter(func(x): return x) \
+		.size()
+
+==>
+
+Script(FunctionDefinition(func,VariableDefinition,ParamList("(",VariableDefinition,")"),Body(":",ReturnStatement(return,CallExpression(MemberExpression(CallExpression(MemberExpression(VariableName,".",PropertyName),ArgList("(",LambdaExpression(func,ParamList("(",VariableDefinition,")"),LambdaBody(":",ReturnStatement(return,VariableName))),")")),".",PropertyName),ArgList("(",")"))))))
+
+# Mixed tabs and spaces
+
+func f(x):
+    if x:
+    	return 1
+    return 0
+
+==>
+
+Script(FunctionDefinition(func,VariableDefinition,ParamList("(",VariableDefinition,")"),Body(":",IfStatement(if,VariableName,Body(":",ReturnStatement(return,Number))),ReturnStatement(return,Number))))

@@ -1,30 +1,359 @@
-@top Program { expression* }
+// A grammar for GDScript 2, the language of Godot 4. Its layout follows
+// @lezer/python, because both languages mark blocks with indentation.
 
-@skip { LineComment | whitespace }
-
-expression {
-  literal
+@precedence {
+  trail,
+  is @left,
+  power @left,
+  bitnot,
+  prefix,
+  times @left,
+  plus @left,
+  shift @left,
+  bitand @left,
+  xor @left,
+  bitor @left,
+  compare @left,
+  in @left,
+  not,
+  and @left,
+  or @left,
+  cond @right,
+  cast @left,
+  annotation
 }
 
-literal {
-  BooleanLiteral |
-  IntegerLiteral |  
-  FloatingPointLiteral
+@top Script { statement* }
+
+@skip { space | newlineBracketed | Comment | blankLine }
+
+statement[@isGroup=Statement] { simpleStatement | compoundStatement | AnnotatedStatement }
+
+// `@tool` on its own line, `@export var x` and `@onready var y = $Node`.
+AnnotatedStatement {
+  Annotation+ (simpleStatement | compoundStatement | statementEnd)
+}
+
+Annotation { At AnnotationName (!annotation ArgList)? }
+
+simpleStatement {
+  smallStatement statementEnd |
+  StatementGroup { smallStatement (";" smallStatement?)+ statementEnd }
+}
+
+// A statement that ends with a block (a lambda's body or a property's getter
+// and setter) has already used its newline, so `afterBlock` ends it instead.
+statementEnd { newline | eof | afterBlock }
+
+smallStatement {
+  VariableDeclaration |
+  ConstantDeclaration |
+  SignalStatement |
+  EnumDefinition |
+  ClassNameStatement |
+  ExtendsStatement |
+  AssignStatement |
+  UpdateStatement |
+  ExpressionStatement |
+  PassStatement |
+  BreakStatement { kw<"break"> } |
+  ContinueStatement { kw<"continue"> } |
+  BreakpointStatement { kw<"breakpoint"> } |
+  ReturnStatement
+}
+
+AssignStatement { expression AssignOp{"="} value }
+
+UpdateStatement { expression UpdateOp value }
+
+ExpressionStatement { expression }
+
+PassStatement { kw<"pass"> }
+
+ReturnStatement { kw<"return"> value? }
+
+compoundStatement {
+  IfStatement |
+  WhileStatement { kw<"while"> expression Body } |
+  ForStatement { kw<"for"> VariableDefinition TypeDef? kw<"in"> expression Body } |
+  MatchStatement |
+  FunctionDefinition |
+  ClassDefinition
+}
+
+VariableDeclaration {
+  kw<"static">? kw<"var"> VariableDefinition TypeDef? (AssignOp{"=" | ":="} value)? PropertyBody?
+}
+
+// `var x: int: set = _set_x, get = _get_x`, or a block of `set(value):` and `get:`.
+PropertyBody {
+  ":" (commaSep<accessor> | newline indent (accessor (newline | ",")?)+ blockEnd)
+}
+
+accessor {
+  Setter { skw<"set"> (AssignOp{"="} VariableName | ParamList Body) } |
+  Getter { skw<"get"> (AssignOp{"="} VariableName | Body) }
+}
+
+ConstantDeclaration {
+  kw<"static">? kw<"const"> VariableDefinition TypeDef? AssignOp{"=" | ":="} expression
+}
+
+SignalStatement { kw<"signal"> VariableDefinition ParamList? }
+
+EnumDefinition {
+  kw<"enum"> VariableDefinition? EnumBody
+}
+
+EnumBody { "{" commaSep<EnumMember>? "}" }
+
+EnumMember { VariableDefinition (AssignOp{"="} expression)? }
+
+ClassNameStatement { kw<"class_name"> VariableDefinition (kw<"extends"> extendsTarget)? }
+
+ExtendsStatement { kw<"extends"> extendsTarget }
+
+extendsTarget { Type | String }
+
+ClassDefinition { kw<"class"> VariableDefinition (kw<"extends"> extendsTarget)? Body }
+
+FunctionDefinition {
+  kw<"static">? kw<"func"> VariableDefinition ParamList ReturnType? Body
+}
+
+ReturnType { "->" Type }
+
+ParamList { "(" commaSep<param>? ")" }
+
+param { "..."? VariableDefinition TypeDef? (AssignOp{"=" | ":="} expression)? }
+
+TypeDef { ":" Type }
+
+Type { TypeName (!trail "." TypeName)* (!trail TypeArgs)? }
+
+TypeArgs { "[" commaSep<Type> "]" }
+
+IfStatement {
+  kw<"if"> expression Body
+  (kw<"elif"> expression Body)*
+  (kw<"else"> Body)?
+}
+
+MatchStatement {
+  kw<"match"> expression MatchBody { ":" newline indent MatchClause+ (dedent | eof) }
+}
+
+MatchClause { commaSep<pattern> Guard? Body }
+
+Guard { skw<"when"> expression }
+
+pattern[@isGroup=Pattern] {
+  LiteralPattern |
+  ConstantPattern |
+  BindingPattern { kw<"var"> VariableDefinition } |
+  ArrayPattern |
+  DictionaryPattern
+}
+
+ArrayPattern { "[" commaSep<pattern | RestPattern>? "]" }
+
+DictionaryPattern { "{" commaSep<DictionaryPatternEntry | RestPattern>? "}" }
+
+ConstantPattern { VariableName ("." PropertyName)* }
+
+DictionaryPatternEntry { (String | Number | ConstantPattern) (":" pattern)? }
+
+RestPattern { ".." }
+
+LiteralPattern {
+  ArithOp{"-"}? Number |
+  String |
+  StringName |
+  NodePath |
+  boolean |
+  Null |
+  constant
+}
+
+Body { ":" (simpleStatement | newline indent statement+ (dedent | eof)) }
+
+// A lambda sits inside a statement. If its body is a block, the statement ends
+// at the end of the block.
+LambdaBody {
+  ":" (lambdaStatement | newline indent statement+ blockEnd)
+}
+
+lambdaStatement {
+  ReturnStatement | ExpressionStatement | AssignStatement | UpdateStatement | PassStatement
+}
+
+blockEnd { dedent | eof }
+
+expression[@isGroup=Expression] {
+  BinaryExpression |
+  UnaryExpression |
+  ConditionalExpression { expression !cond kw<"if"> expression kw<"else"> expression } |
+  CastExpression { expression !cast kw<"as"> Type } |
+  TypeTestExpression { expression !is kw<"is"> kw<"not">? Type } |
+  AwaitExpression { kw<"await"> !prefix expression } |
+  CallExpression { expression !trail ArgList } |
+  MemberExpression { expression !trail ("." PropertyName | Subscript) } |
+  ParenthesizedExpression |
+  ArrayExpression |
+  DictionaryExpression |
+  VariableName |
+  Self { kw<"self"> } |
+  Super { kw<"super"> } |
+  Number |
+  String |
+  StringName |
+  NodePath |
+  GetNode |
+  boolean |
+  Null |
+  constant
+}
+
+// A lambda can't be an operand, so it only appears where a whole value goes.
+value { expression | LambdaExpression }
+
+LambdaExpression { kw<"func"> VariableDefinition? ParamList ReturnType? LambdaBody }
+
+ParenthesizedExpression { "(" expression ")" }
+
+ArrayExpression { "[" commaSep<value>? "]" }
+
+DictionaryExpression { "{" commaSep<DictionaryEntry>? "}" }
+
+DictionaryEntry { expression (":" | AssignOp{"="}) value }
+
+Subscript { "[" expression "]" }
+
+ArgList { "(" commaSep<value>? ")" }
+
+BinaryExpression {
+  expression !power ArithOp{"**"} expression |
+  expression !times ArithOp{"*" | "/" | "%"} expression |
+  expression !plus ArithOp{"+" | "-"} expression |
+  expression !shift BitOp{"<<" | ">>"} expression |
+  expression !bitand BitOp{"&"} expression |
+  expression !xor BitOp{"^"} expression |
+  expression !bitor BitOp{"|"} expression |
+  expression !compare CompareOp expression |
+  expression !in (kw<"not">? kw<"in">) expression |
+  expression !and (kw<"and"> | LogicOp{"&&"}) expression |
+  expression !or (kw<"or"> | LogicOp{"||"}) expression
+}
+
+UnaryExpression {
+  !prefix ArithOp{"+" | "-"} expression |
+  !bitnot BitOp{"~"} expression |
+  !not (kw<"not"> | LogicOp{"!"}) expression
+}
+
+boolean { @specialize[@name=Boolean]<identifier, "true" | "false"> }
+
+Null { @specialize[@name=null]<identifier, "null"> }
+
+constant { @specialize[@name=Constant]<identifier, "PI" | "TAU" | "INF" | "NAN"> }
+
+VariableName { identifier }
+
+VariableDefinition { identifier }
+
+PropertyName { word }
+
+TypeName { identifier }
+
+AnnotationName { word }
+
+kw<term> { @specialize[@name={term}]<identifier, term> }
+
+skw<term> { @extend[@name={term}]<identifier, term> }
+
+commaSep<expr> { expr ("," expr)* ","? }
+
+@skip {} {
+  String[isolate] {
+    (stringStart | stringStartD | stringStartL | stringStartLD |
+     stringStartR | stringStartRD | stringStartRL | stringStartRLD)
+    (stringContent | Escape)*
+    stringEnd
+  }
+
+  blankLine {
+    blankLineStart space? Comment? (newline | eof)
+  }
+}
+
+// `&"name"` makes a StringName, and `^"path"` makes a NodePath.
+StringName { "&" String }
+
+NodePath { "^" String }
+
+@context trackIndent from "./tokens"
+
+@external tokens indentation from "./tokens" { indent, dedent }
+
+@external tokens newlines from "./tokens" { newline, blankLineStart, newlineBracketed, eof, afterBlock }
+
+@external tokens strings from "./tokens" {
+  stringContent
+  Escape
+  stringEnd
 }
 
 @tokens {
-  whitespace { @whitespace+ }  
-  digit { @digit }
+  CompareOp { "<" | ">" | $[<>=!] "=" }
 
-  IntegerLiteral { digit+ }
+  UpdateOp { ($[+\-*/%&|^] | "<<" | ">>" | "**") "=" }
 
-  FloatingPointLiteral { digit+ "." digit+ }
+  stringStart[@export] { "'" }
+  stringStartD[@export] { '"' }
+  stringStartL[@export] { "'''" }
+  stringStartLD[@export] { '"""' }
+  stringStartR[@export] { "r'" }
+  stringStartRD[@export] { 'r"' }
+  stringStartRL[@export] { "r'''" }
+  stringStartRLD[@export] { 'r"""' }
 
-  BooleanLiteral { "true" | "false" }
+  @precedence { stringStartL, stringStart }
+  @precedence { stringStartLD, stringStartD }
+  @precedence { stringStartRL, stringStartR, identifier }
+  @precedence { stringStartRLD, stringStartRD, identifier }
 
-  @precedence { FloatingPointLiteral, IntegerLiteral }
+  identifierChar { @asciiLetter | $[_\u{a1}-\u{10ffff}] }
 
-  LineComment { "//" ![\n]* }
+  word { identifierChar (@digit | identifierChar)* }
+
+  identifier { word }
+
+  // `$Sprite`, `$Path/To/Node`, `$"Name With Spaces"` and `%UniqueNode`.
+  GetNode {
+    "$" (word ("/" word)* | '"' ![\n"]* '"' | "'" ![\n']* "'") |
+    "%" (word | '"' ![\n"]* '"')
+  }
+
+  Number {
+    (@digit ("_" | @digit)* ("." ("_" | @digit)*)? | "." @digit ("_" | @digit)*)
+      ($[eE] $[+\-]? @digit ("_" | @digit)*)? |
+    "0" $[bB] $[_01]+ |
+    "0" $[xX] $[_0-9a-fA-F]+
+  }
+
+  @precedence { Number, "." }
+
+  Comment[isolate] { "#" ![\n\r]* }
+
+  space { ($[ \t\f] | "\\" "\r"? "\n")+ }
+
+  At { "@" }
+
+  "("[@export=ParenL] ")"
+  "["[@export=BracketL] "]"
+  "{"[@export=BraceL] "}"
+
+  "." ".." "..." "," ";" ":" "->" "&" "^"
 }
 
 @detectDelim
