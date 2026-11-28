@@ -2,8 +2,8 @@
 
 ![NPM Version](https://img.shields.io/npm/v/@exercism/codemirror-lang-gdscript)
 
-This repo contains the grammar for the GDScript language.
-The repo comes with a tiny grammar that shows some basic grammar that you can tweak for your purposes.
+This package gives the CodeMirror 6 editor a Lezer grammar for GDScript 2, the language of Godot 4, with highlighting, indentation, folding and autocompletion.
+Exercism uses it in the in-browser editor for the GDScript track.
 
 ⚠️ To ensure that the package can be integrated on the Exercism website, don't change the packages' versions:
 
@@ -19,39 +19,49 @@ The repo comes with a tiny grammar that shows some basic grammar that you can tw
 - Yarn: `yarn add @exercism/codemirror-lang-gdscript`
 - Bun: `bun add @exercism/codemirror-lang-gdscript`
 
+## Usage
+
+```js
+import { EditorView, basicSetup } from "codemirror";
+import { gdscript } from "@exercism/codemirror-lang-gdscript";
+
+new EditorView({
+  extensions: [basicSetup, gdscript()],
+  parent: document.body,
+});
+```
+
+Godot indents with tabs. To match it, add `indentUnit.of("\t")` from `@codemirror/language` to the editor's extensions.
+
+## What it does
+
+- It reads GDScript 2: annotations, typed variables and parameters, `:=`, typed arrays and dictionaries, properties with `set` and `get`, signals, enums, inner classes, static functions, lambdas (including block lambdas inside a call), `match` with array, dictionary and binding patterns and `when` guards, `await`, node paths such as `$Sprite` and `%Unique`, and `&"name"`, `^"path"` and `r"raw"` strings.
+- It highlights keywords, strings, numbers, comments, annotations, definitions, function and method calls, types, node paths and operators.
+- It indents a new line after a block opens, and folds functions, classes, blocks, arrays, dictionaries and enums.
+- Its autocompletion offers:
+  - keywords, and snippets for a function, a static function, a lambda, a `class_name` and `extends` header, an inner class, `if` with `elif` and `else`, `for`, `while`, `match`, `signal`, `enum` and a property with a setter and getter.
+  - the functions in `@GlobalScope` and `@GDScript`, such as `print`, `range` and `clamp`, the constants `PI`, `TAU`, `INF` and `NAN`, and the built-in types and common engine classes, such as `Vector2`, `Array`, `Dictionary`, `String` and `Node2D`.
+  - only types in a type annotation, such as after `var x:` or `->`.
+  - the annotations after `@`, such as `@export`, `@export_range` and `@onready`.
+  - the names declared in the file that are in scope at the cursor: functions, classes, variables, constants, signals, enums, parameters, loop variables and match bindings.
+  - the members of an enum or inner class from the file after its name and a dot, as in `State.IDLE`.
+
+## How the grammar reads indentation
+
+GDScript marks its blocks with indentation, as Python does.
+The tokenizers in `src/tokens.ts` are adapted from [@lezer/python](https://github.com/lezer-parser/python).
+They add tokens for a line break, a deeper indent and a shallower indent, and ignore line breaks inside brackets.
+
+GDScript has two things that Python doesn't:
+
+- A lambda can have a block for its body, even inside a call's brackets. A line break after the lambda's `:` starts the block, and a shallower line, a closing bracket or a comma ends it.
+- A statement can end with a block, such as `var f = func():` followed by the lambda's lines, or a property with its `set` and `get` blocks. The tokenizer then ends the statement at the start of the next line.
+
+A tab counts as four columns, as in Godot's editor, so files that mix tabs and spaces still line up.
+
 ## Prerequisites
 
 - [Bun](https://bun.sh/)
-
-## Resources
-
-- [CodeMirror](https://codemirror.net/docs/)
-- [Lezer](https://lezer.codemirror.net/docs/guide/)
-  - [Writing a Grammar](https://lezer.codemirror.net/docs/guide/#writing-a-grammar)
-  - [Examples](https://lezer.codemirror.net/examples/)
-  - [Existing grammar files](https://github.com/search?q=org%3Alezer-parser+path%3A%2F.grammar%24%2F&type=code)
-
-## Structure
-
-The repo's source files are defined in [TypeScript](https://www.typescriptlang.org/).
-
-The repo is structured as follows:
-
-```text
-.
-├── src
-│   ├── index.ts (the main plugin)
-│   ├── syntax.grammar (the Lezer grammar)
-│   └── syntax.grammar.d.ts (the grammar typings)
-├── test
-│   ├── cases (test cases)
-│   │   └ *.txt (test case)
-│   └── grammar.test.ts (test file)
-├── index.html (dev server file)
-├── rollup.config.js (bundling config)
-├── tsconfig.json (typescript confif)
-└── vite.config.js (vite dev server config)
-```
 
 ## Setup
 
@@ -60,17 +70,28 @@ Run `bun install` to install all dependencies.
 ## Developing
 
 To help with development, run `bun run dev`.
-This will start a [Vite](https://vite.dev/) dev server (usually at http://localhost:5173/) that renders the `index.html` file.
-The `#editor` element gets populated with some sample source code of your choosing and then it will get transformed by the grammar defined in `src/syntax.grammar`.
-Any changes to the grammar will auto-refresh the dev server's rendered contents.
+This starts a [Vite](https://vite.dev/) dev server (usually at http://localhost:5173/) that renders `index.html` with some sample GDScript.
+
+The grammar is in `src/syntax.grammar`, the external tokenizers are in `src/tokens.ts`, and the completion is in `src/complete.ts`.
 
 ## Testing
 
-The `test/cases` directory contains the tests files.
-Run `bun test` to run these tests.
+Run `bun run test`. It builds the package and then runs the tests in `test/`.
 
-Note: test (case) files should be relatively small and focus on a single aspect of a grammar.
+- `test/cases/*.txt` hold the grammar tests, in [Lezer's test format](https://lezer.codemirror.net/docs/guide/#running-the-grammar).
+- `test/completion.test.ts` checks what the completion offers at a given position.
+- `test/editor.test.ts` checks highlighting, indentation and folding.
+
+## Credits
+
+The tokenizers are adapted from [@lezer/python](https://github.com/lezer-parser/python), and the indentation and the scope walk for completion from [@codemirror/lang-python](https://github.com/codemirror/lang-python). Both are by Marijn Haverbeke and released under the MIT licence.
+
+## Resources
+
+- [CodeMirror](https://codemirror.net/docs/)
+- [Lezer](https://lezer.codemirror.net/docs/guide/)
+- [GDScript reference](https://docs.godotengine.org/en/stable/tutorials/scripting/gdscript/gdscript_basics.html)
 
 ## Publishing
 
-Run `bun publish` to publish the plugin to NPM.
+Run `bun publish` to publish the package to NPM.
