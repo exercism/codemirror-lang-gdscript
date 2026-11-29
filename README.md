@@ -5,7 +5,7 @@
 This package gives the CodeMirror 6 editor a Lezer grammar for GDScript 2, the language of Godot 4, with highlighting, indentation, folding and autocompletion.
 Exercism uses it in the in-browser editor for the GDScript track.
 
-⚠️ To ensure that the package can be integrated on the Exercism website, don't change the packages' versions:
+⚠️ Keep the versions of these dependencies as they are, so that the package works on the Exercism website:
 
 ```json
 "@codemirror/language": "^6.10.1",
@@ -55,7 +55,7 @@ They add tokens for a line break, a deeper indent and a shallower indent, and ig
 GDScript has two things that Python doesn't:
 
 - A lambda can have a block for its body, even inside a call's brackets. A line break after the lambda's `:` starts the block, and a shallower line, a closing bracket or a comma ends it.
-- A statement can end with a block, such as `var f = func():` followed by the lambda's lines, or a property with its `set` and `get` blocks. The tokenizer then ends the statement at the start of the next line.
+- A statement can end with a block, such as `var f = func():` followed by the lambda's lines, or a property with its `set` and `get` blocks. In both cases the tokenizer ends the statement at the start of the next line.
 
 A tab counts as four columns, as in Godot's editor, so files that mix tabs and spaces still line up.
 
