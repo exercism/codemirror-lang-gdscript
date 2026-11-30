@@ -1,6 +1,6 @@
 {
   "name": "@exercism/codemirror-lang-gdscript",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "GDScript language support for CodeMirror",
   "scripts": {
     "prepare": "bun --bun rollup -c",

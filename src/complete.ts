@@ -13,6 +13,7 @@ import {
 import { syntaxTree } from "@codemirror/language";
 import { Text } from "@codemirror/state";
 import { IterMode, NodeWeakMap, SyntaxNode, SyntaxNodeRef } from "@lezer/common";
+import { completeWords } from "./complete-words";
 
 /// Snippets for the constructs people write most often in GDScript.
 export const snippets: readonly Completion[] = [
@@ -148,7 +149,7 @@ function inType(context: CompletionContext) {
   return syntaxTree(context.state).resolveInner(context.pos, -1).name == "TypeName";
 }
 
-const allGlobals = completeFromList(globals);
+const allGlobals = completeWords(globals);
 const typesOnly = completeFromList(typeCompletions);
 
 /// Keywords, snippets, constants, built-in functions and types. In a type
